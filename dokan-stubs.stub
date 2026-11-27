@@ -30,7 +30,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '5.3.7';
+        public $version = '5.3.8';
         /**
          * Instance of self
          *
@@ -38395,6 +38395,20 @@ namespace WeDevs\Dokan\Utilities {
          * @return bool
          */
         public static function is_shop_url_available(string $shop_url, int $exclude_user_id = 0): bool
+        {
+        }
+        /**
+         * Check whether the current user may see a vendor's store address.
+         *
+         * A hidden store address stays visible only to the Store Admin, the Vendor and their Vendor Staff.
+         *
+         * @since 5.3.8
+         *
+         * @param int $vendor_id Vendor ID.
+         *
+         * @return bool
+         */
+        public static function current_user_can_view_store_address(int $vendor_id): bool
         {
         }
         /**
