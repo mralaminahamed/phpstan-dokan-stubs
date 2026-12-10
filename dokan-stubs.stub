@@ -30,7 +30,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '5.3.8';
+        public $version = '5.3.9';
         /**
          * Instance of self
          *
@@ -11168,6 +11168,7 @@ namespace WeDevs\Dokan\Analytics\Reports\Orders\Stats {
          * Modifies the admin report columns to include Dokan-specific data.
          *
          * @since 4.0.0
+         * @since 5.3.9 Counts Suborders in `gross_sales`.
          *
          * @param array  $column        The existing report columns.
          * @param string $context       The context of the report.
@@ -11176,6 +11177,22 @@ namespace WeDevs\Dokan\Analytics\Reports\Orders\Stats {
          * @return array Modified report columns.
          */
         public function modify_admin_report_columns(array $column, string $context, string $wc_table_name): array
+        {
+        }
+        /**
+         * Builds the `gross_sales` column so that it counts Suborders.
+         *
+         * WooCommerce counts a row in gross sales only when its `parent_id` is 0. A Suborder keeps its
+         * parent Order's ID there, so WooCommerce's own column leaves every multi-vendor sale out.
+         * This is WooCommerce's formula with that check replaced by "the row is not a refund".
+         *
+         * @since 5.3.9
+         *
+         * @param string $wc_table_name The WooCommerce table name being queried.
+         *
+         * @return string The `gross_sales` column.
+         */
+        protected function get_gross_sales_column(string $wc_table_name): string
         {
         }
         /**
@@ -26301,6 +26318,44 @@ namespace WeDevs\Dokan\Order {
         {
         }
         /**
+         * Set the current user as the author of an order created through the REST API.
+         *
+         * @since 5.3.9
+         *
+         * @param array $args
+         *
+         * @return array
+         */
+        public function set_rest_order_author($args)
+        {
+        }
+        /**
+         * Mark an order created through the REST API as parent when it has products from multiple vendors.
+         *
+         * @since 5.3.9
+         *
+         * @param WC_Order         $order
+         * @param \WP_REST_Request $request
+         * @param bool             $creating
+         *
+         * @return WC_Order
+         */
+        public function mark_rest_order_as_parent($order, $request, $creating)
+        {
+        }
+        /**
+         * Split an order saved through the REST API.
+         *
+         * @since 5.3.9
+         *
+         * @param WC_Order $order
+         *
+         * @return void
+         */
+        public function split_rest_order($order)
+        {
+        }
+        /**
          * Ensure vendor coupon
          *
          * For consistency, restrict coupons in cart if only
@@ -27123,6 +27178,16 @@ namespace WeDevs\Dokan\Product {
         {
         }
         /**
+         * Stop WooCommerce's variation AJAX when it targets a product the user does not own.
+         *
+         * @since 5.3.9
+         *
+         * @return void
+         */
+        public function block_variation_ajax_on_foreign_products()
+        {
+        }
+        /**
          * Give a new variation its product's vendor as author.
          *
          * WooCommerce stamps whoever creates it, so a variation an admin adds would fall outside the vendor's scope.
@@ -27150,6 +27215,55 @@ namespace WeDevs\Dokan\Product {
          * @return \WC_Data
          */
         public function drop_unsafe_meta_from_rest_save($product, $request = null)
+        {
+        }
+        /**
+         * Reject a vendor product/variation REST save that carries a negative price.
+         *
+         * WooCommerce's price setters only normalise the value and keep a leading minus, so a negative
+         * regular or sale price would otherwise be stored. Store Admins are exempt.
+         *
+         * @since 5.3.9
+         *
+         * @param \WC_Data              $product Product or variation assembled from the request, not yet saved.
+         * @param \WP_REST_Request|null $request Request the save came from.
+         *
+         * @return \WC_Data|\WP_Error
+         */
+        public function reject_negative_product_price($product, $request = null)
+        {
+        }
+        /**
+         * Reject a vendor product save on WooCommerce's wc/v1 route that carries a negative price.
+         *
+         * That route sets the prices after this filter and saves the filter's result unchecked, so the
+         * prices are read from the request and the save is stopped with the exception the route catches.
+         *
+         * @since 5.3.9
+         *
+         * @param \WC_Data         $product Product assembled from the request, prices not yet set.
+         * @param \WP_REST_Request $request Request the save came from.
+         *
+         * @throws \WC_REST_Exception When a regular or sale price is negative.
+         *
+         * @return \WC_Data
+         */
+        public function reject_negative_product_price_on_v1_rest_save($product, $request)
+        {
+        }
+        /**
+         * Clear a negative price a vendor is saving on a product or variation.
+         *
+         * Covers the WooCommerce saves the REST checks never see, such as the variation save and
+         * bulk edit actions and the CSV import. Store Admins are exempt.
+         *
+         * @since 5.3.9
+         *
+         * @param \WC_Data $product Product or variation about to be saved.
+         *
+         * @return void
+         */
+        public function clear_negative_product_price($product)
         {
         }
         /**
@@ -31013,6 +31127,7 @@ namespace WeDevs\Dokan\REST {
          * Set vendor ID on order when creating from REST API
          *
          * @since 2.8.2
+         * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::set_rest_order_author() instead.
          *
          * @param array $args
          *
@@ -31025,6 +31140,7 @@ namespace WeDevs\Dokan\REST {
          * Mark order as parent when it has products from multiple vendors
          *
          * @since 2.9.11
+         * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::mark_rest_order_as_parent() instead.
          *
          * @param WC_Order        $order
          * @param WP_REST_Request $request
@@ -31039,6 +31155,7 @@ namespace WeDevs\Dokan\REST {
          * Insert into Dokan sync table once an order is created via API
          *
          * @since 2.8.2 [<description>]
+         * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::split_rest_order() instead.
          *
          * @param  WC_Order $object
          * @param  WP_REST_Request $request
@@ -31504,6 +31621,36 @@ namespace WeDevs\Dokan\REST {
          * @return WP_Error|boolean
          */
         public function delete_item_permissions_check($request)
+        {
+        }
+        /**
+         * Confirm the request targets a real attribute taxonomy, and its term.
+         *
+         * An unknown attribute id resolves the taxonomy to an empty string, so a term id
+         * would otherwise match against any taxonomy, not just this route's attributes.
+         * Reject the request before the capability-only check runs.
+         *
+         * @since 5.3.9
+         *
+         * @param WP_REST_Request $request    Full details about the request.
+         * @param bool            $check_term Whether the request also carries a single term id.
+         *
+         * @return true|WP_Error
+         */
+        protected function validate_attribute_taxonomy($request, $check_term = false)
+        {
+        }
+        /**
+         * Update a single term, after confirming it belongs to this route's attribute.
+         *
+         * Covers the batch route too, where the per-item permission check may return false
+         * rather than a WP_Error and not stop the dispatch.
+         *
+         * @param WP_REST_Request $request Full details about the request.
+         *
+         * @return WP_REST_Response|WP_Error
+         */
+        public function update_item($request)
         {
         }
         /**
@@ -36943,6 +37090,12 @@ namespace WeDevs\Dokan {
     class Tracker
     {
         /**
+         * Lite admin pages that have both a classic and a new screen.
+         *
+         * @since 5.3.9
+         */
+        public const ADMIN_PAGES = ['dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings'];
+        /**
          * Insights class
          *
          * @var \Appsero\Insights
@@ -36953,7 +37106,6 @@ namespace WeDevs\Dokan {
          *
          * @return void
          * @since 2.8.7
-         *
          */
         public function __construct()
         {
@@ -36963,7 +37115,6 @@ namespace WeDevs\Dokan {
          *
          * @return void
          * @since 2.8.7
-         *
          */
         public function appsero_init_tracker_dokan()
         {
@@ -36977,6 +37128,18 @@ namespace WeDevs\Dokan {
         {
         }
         /**
+         * Get the screen (classic or new) each given Dokan admin page uses.
+         *
+         * @since 5.3.9
+         *
+         * @param string[] $pages Page keys. Defaults to the Lite pages.
+         *
+         * @return array<string, string> Page key => `legacy` or `new`.
+         */
+        public function get_admin_page_ui(array $pages = self::ADMIN_PAGES): array
+        {
+        }
+        /**
          * Gets custom deactivation reasons
          *
          * @param string[] $reasons
@@ -36984,7 +37147,6 @@ namespace WeDevs\Dokan {
          *
          * @return \array
          * @since 3.0.15
-         *
          */
         public function get_custom_deactivation_reasons($reasons, $client = null)
         {
@@ -40130,9 +40292,20 @@ namespace WeDevs\Dokan\Vendor {
         {
         }
         /**
+         * Get the User Switching plugin status.
+         *
+         * @since 5.3.9
+         *
+         * @return string One of `active`, `inactive` or `not_installed`.
+         */
+        public function get_plugin_status(): string
+        {
+        }
+        /**
          * Add localize scription for loading if feature available or not
          *
          * @since 3.0.6
+         * @since 5.3.9 Added `user_switching` so the admin can be offered to install or activate the plugin.
          *
          * @return array
          */
@@ -40143,6 +40316,7 @@ namespace WeDevs\Dokan\Vendor {
          * Populate switch url for user
          *
          * @since 3.0.6
+         * @since 5.3.9 The switch lands in the vendor dashboard.
          *
          * @return array
          */
