@@ -30,7 +30,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '5.3.9';
+        public $version = '5.3.10';
         /**
          * Instance of self
          *
@@ -422,7 +422,12 @@ namespace WeDevs\Dokan\Abilities\Definitions {
         /**
          * Base ability metadata shared by Dokan abilities.
          *
+         * Not public over MCP: the adapter's default server lists every public ability to any
+         * signed-in user, and Dokan's are offered by its own server only
+         * ({@see \WeDevs\Dokan\Abilities\Mcp\Server}), which names them itself.
+         *
          * @since 5.0.15
+         * @since 5.3.10 No longer public on the MCP Adapter's default server.
          *
          * @param bool $is_readonly Whether the ability only reads data.
          *
@@ -474,6 +479,84 @@ namespace WeDevs\Dokan\Abilities\Definitions {
          * @return array
          */
         public static function execute(array $input)
+        {
+        }
+    }
+    /**
+     * Ability: order counts per status for one store.
+     *
+     * The cheapest high-value order read: "how many orders are pending or processing" without
+     * pulling a single customer row. Vendors and their staff get their own store; a Store Admin names
+     * the store with `vendor_id`.
+     *
+     * @since 5.3.10
+     */
+    class OrdersSummaryGet extends \WeDevs\Dokan\Abilities\Definitions\AbstractVendorAbility
+    {
+        /**
+         * Ability name.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        public static function get_name(): string
+        {
+        }
+        /**
+         * Ability registration arguments.
+         *
+         * @since 5.3.10
+         *
+         * @return array
+         */
+        public static function get_registration_args(): array
+        {
+        }
+        /**
+         * Gated like the dashboard's order report.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        protected static function required_capability(): string
+        {
+        }
+        /**
+         * Execute the ability.
+         *
+         * @since 5.3.10
+         *
+         * @param array $input Ability input.
+         *
+         * @return array|WP_Error
+         */
+        public static function execute(array $input)
+        {
+        }
+        /**
+         * The store to count for: a vendor or staff member's own, or the one a Store Admin names.
+         *
+         * @since 5.3.10
+         *
+         * @param array $input Ability input.
+         *
+         * @return int|WP_Error
+         */
+        protected static function resolve_vendor_id(array $input)
+        {
+        }
+        /**
+         * Counts keyed by status slug, as agents and the REST API speak it.
+         *
+         * @since 5.3.10
+         *
+         * @param array $raw Output of `dokan()->order->count_orders()`: keyed `wc-<status>`, plus `total`.
+         *
+         * @return array<string, int>
+         */
+        protected static function counts_by_status(array $raw): array
         {
         }
     }
@@ -717,6 +800,643 @@ namespace WeDevs\Dokan\Abilities {
         {
         }
     }
+}
+namespace WeDevs\Dokan\Abilities\Mcp {
+    /**
+     * The marketplace's policy for AI assistants: whether Dokan's MCP server answers, who may use
+     * it, and where an assistant connects. Both switches live in the `dokan_ai` settings section,
+     * which the legacy and the new settings screens share (ADR-0114).
+     *
+     * @since 5.3.10
+     */
+    class Access
+    {
+        /**
+         * Legacy settings section holding the MCP switches.
+         */
+        const SETTING_SECTION = 'dokan_ai';
+        /**
+         * Master switch option key.
+         */
+        const SETTING_ENABLED = 'dokan_mcp_enabled';
+        /**
+         * Vendor access option key.
+         */
+        const SETTING_VENDOR_ACCESS = 'dokan_mcp_vendor_access';
+        /**
+         * Identifier of Dokan's server on the MCP Adapter.
+         */
+        const SERVER_ID = 'dokan-mcp';
+        /**
+         * REST namespace of Dokan's MCP endpoint.
+         */
+        const ROUTE_NAMESPACE = 'dokan';
+        /**
+         * REST route of Dokan's MCP endpoint, beneath its namespace.
+         */
+        const ROUTE = 'mcp';
+        /**
+         * Whether Dokan's tools are exposed to AI assistants.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function is_enabled(): bool
+        {
+        }
+        /**
+         * Whether vendors (and their staff) may use the tools through an assistant of their own.
+         *
+         * Off by default: the first release targets the store owner, and a vendor connection is an
+         * explicit opt-in by the marketplace.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function vendor_access_enabled(): bool
+        {
+        }
+        /**
+         * The MCP endpoint an AI client connects to: Dokan's own server on the MCP Adapter.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        public static function endpoint(): string
+        {
+        }
+        /**
+         * Whether WordPress is serving Dokan's MCP endpoint right now.
+         *
+         * Decided on the REST route WordPress dispatches, never on the request URI, so a URL that
+         * merely mentions the endpoint in its query string does not count.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function is_request_to_endpoint(): bool
+        {
+        }
+        /**
+         * Whether an ability is one of Dokan's own.
+         *
+         * @since 5.3.10
+         *
+         * @param string $ability_name Ability name.
+         *
+         * @return bool
+         */
+        public static function is_dokan_ability(string $ability_name): bool
+        {
+        }
+        /**
+         * Whether Dokan's access policy applies to an ability: its own, and the WooCommerce product
+         * and order abilities it vendor-scopes.
+         *
+         * @since 5.3.10
+         *
+         * @param string $ability_name Ability name.
+         *
+         * @return bool
+         */
+        public static function governs(string $ability_name): bool
+        {
+        }
+        /**
+         * Whether a user may use the marketplace tools through an AI assistant right now.
+         *
+         * Store Admins always may. A Vendor or Vendor Staff only while both switches are on and the
+         * store's selling is enabled, so a suspended vendor's assistant stops with the suspension.
+         *
+         * @since 5.3.10
+         *
+         * @param int $user_id User ID.
+         *
+         * @return bool
+         */
+        public static function user_can_connect(int $user_id): bool
+        {
+        }
+        /**
+         * What an assistant is told while the master switch is off.
+         *
+         * @since 5.3.10
+         *
+         * @return WP_Error
+         */
+        public static function disabled_error(): \WP_Error
+        {
+        }
+        /**
+         * What an assistant is told when its account may not connect.
+         *
+         * @since 5.3.10
+         *
+         * @return WP_Error
+         */
+        public static function not_allowed_error(): \WP_Error
+        {
+        }
+    }
+    /**
+     * Keeps the connection block's display-only values out of the stored settings.
+     *
+     * The new UI submits every field of a page and the legacy screen posts its whole section, so
+     * the fields that only describe the connection are named here and dropped before the write.
+     *
+     * @since 5.3.10
+     */
+    class DisplayFields implements \WeDevs\Dokan\Contracts\Hookable
+    {
+        /**
+         * Display-only field ids of the new settings UI, see
+         * {@see \WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema::mcp_connection_fields()}.
+         *
+         * @since 5.3.10
+         */
+        const DISPLAY_FIELDS = ['mcp_connector_url', 'mcp_sign_in', 'mcp_adapter_notice', 'mcp_woocommerce_feature_notice', 'mcp_https_notice'];
+        /**
+         * Display-only field names of the legacy settings UI, the sub-section heading included, see
+         * {@see \WeDevs\Dokan\Intelligence\Admin\Settings::mcp_connection_fields()}.
+         *
+         * @since 5.3.10
+         */
+        const LEGACY_DISPLAY_FIELDS = ['dokan_mcp', 'dokan_mcp_connector_url', 'dokan_mcp_sign_in'];
+        /**
+         * Register hooks.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function register_hooks(): void
+        {
+        }
+        /**
+         * Keep the display-only fields of the new settings UI out of `dokan_admin_settings`.
+         *
+         * @since 5.3.10
+         *
+         * @param array $slice Values about to be stored.
+         *
+         * @return array
+         */
+        public function strip_display_values($slice)
+        {
+        }
+        /**
+         * Keep the display-only fields of the legacy settings UI out of the `dokan_ai` row.
+         *
+         * @since 5.3.10
+         *
+         * @param array  $values  Section values about to be stored.
+         * @param string $section Section id.
+         *
+         * @return array
+         */
+        public function strip_legacy_display_values($values, $section)
+        {
+        }
+    }
+    /**
+     * Applies the marketplace's AI assistant policy to every governed ability, on whichever MCP
+     * server runs it: the WooCommerce product and order abilities are also served by the adapter's
+     * default server and by third-party ones, where Dokan's door ({@see Transport}) does not stand.
+     *
+     * @since 5.3.10
+     */
+    class Gate implements \WeDevs\Dokan\Contracts\Hookable
+    {
+        /**
+         * Register hooks.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function register_hooks(): void
+        {
+        }
+        /**
+         * Wrap the permission callback of every governed ability with the policy.
+         *
+         * @since 5.3.10
+         *
+         * @param array  $args Ability registration arguments.
+         * @param string $name Ability name.
+         *
+         * @return array
+         */
+        public function guard_registration($args, $name)
+        {
+        }
+        /**
+         * Refuse a governed ability over MCP to anyone the policy does not admit, with the reason.
+         *
+         * Outside an MCP request the result passes through: the Abilities REST API and in-process
+         * callers keep the abilities' own rules.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|WP_Error $result       The permission decided so far.
+         * @param string        $ability_name The ability being checked.
+         *
+         * @return bool|WP_Error
+         */
+        public function authorize($result, $ability_name)
+        {
+        }
+        /**
+         * Leave a trail of every Dokan tool call made through MCP.
+         *
+         * WordPress fires `wp_ability_invoked` from 7.1; older versions leave no trail. A WooCommerce
+         * ability called through MCP is WooCommerce's to log.
+         *
+         * @since 5.3.10
+         *
+         * @param string $ability_name The ability invoked.
+         * @param mixed  $input        Its input.
+         *
+         * @return void
+         */
+        public function record_invocation($ability_name, $input): void
+        {
+        }
+    }
+    /**
+     * Registers Dokan's MCP server on the WordPress MCP Adapter, beside the adapter's default server.
+     *
+     * The adapter runs the protocol and WordPress signs the user in; Dokan adds the route, the list
+     * of tools and one question at the door: may this account connect ({@see Access}). The vendor
+     * rules live in the Abilities layer and follow the abilities to whichever server runs them
+     * (ADR-0114).
+     *
+     * @since 5.3.10
+     */
+    class Server implements \WeDevs\Dokan\Contracts\Hookable
+    {
+        /**
+         * The abilities always offered as tools, each under its own name: Dokan's own, and the
+         * WooCommerce product and order abilities the vendor rules cover. Whatever else the default
+         * server offers is added at run time ({@see default_server_abilities()}).
+         *
+         * @since 5.3.10
+         */
+        const ABILITIES = ['dokan/current-vendor', 'dokan/vendors-query', 'dokan/vendor-stats-get', 'dokan/withdraws-query', 'dokan/orders-summary-get', 'woocommerce/products-query', 'woocommerce/product-create', 'woocommerce/product-update', 'woocommerce/product-delete', 'woocommerce/orders-query', 'woocommerce/order-update-status', 'woocommerce/order-add-note', 'woocommerce/order-notes-query'];
+        /**
+         * Register hooks.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function register_hooks(): void
+        {
+        }
+        /**
+         * Create Dokan's server on the adapter.
+         *
+         * Registered whatever the master switch says, so a switched-off marketplace answers with the
+         * reason ({@see authorize()}) rather than a bare 404.
+         *
+         * @since 5.3.10
+         *
+         * @param object $adapter The MCP Adapter instance.
+         *
+         * @return void
+         */
+        public function register_server($adapter): void
+        {
+        }
+        /**
+         * Whether this request needs the server: a REST request to the endpoint itself, or WP-CLI so
+         * the adapter's commands see it.
+         *
+         * Building a tool per ability on every other request would tax the whole site for an endpoint
+         * only an assistant calls.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function serves_this_request(): bool
+        {
+        }
+        /**
+         * The ability names the server offers, as configured.
+         *
+         * @since 5.3.10
+         *
+         * @return string[]
+         */
+        public static function configured_abilities(): array
+        {
+        }
+        /**
+         * The abilities the MCP Adapter's default server offers on this site: every tool ability its
+         * owner marked public for MCP. Dokan's server follows that list, so WordPress's and
+         * WooCommerce's abilities arrive here as they are added, without being named in Dokan.
+         *
+         * @since 5.3.10
+         *
+         * @return string[]
+         */
+        public static function default_server_abilities(): array
+        {
+        }
+        /**
+         * Whether the adapter's default server would offer an ability with this meta as a tool.
+         *
+         * Asks the adapter itself where it can; the adapter WooCommerce bundles up to 11.2 has no
+         * such helper and reads `meta.mcp.public` alone.
+         *
+         * @since 5.3.10
+         *
+         * @param array $meta Ability meta.
+         *
+         * @return bool
+         */
+        public static function is_offered_by_default_server(array $meta): bool
+        {
+        }
+        /**
+         * The configured abilities that are registered on this site: WooCommerce versions differ in
+         * the abilities they ship.
+         *
+         * @since 5.3.10
+         *
+         * @return string[]
+         */
+        public static function tools(): array
+        {
+        }
+        /**
+         * Decide whether the signed-in account may use the endpoint.
+         *
+         * WordPress has already checked the credentials; this is the marketplace's own rule on top,
+         * asked on every request so a switch flipped by the Store Admin closes an open session.
+         *
+         * @since 5.3.10
+         *
+         * @return true|WP_Error
+         */
+        public static function authorize()
+        {
+        }
+        /**
+         * One paragraph for the model's context: the adapter hands the server's description to the
+         * client as its `instructions`, and clients put that straight into the model's context.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        public static function instructions(): string
+        {
+        }
+    }
+    /**
+     * Everything the admin settings screens need to describe AI assistant access and how to connect.
+     *
+     * Both settings UIs (the plugin-ui schema and the legacy fields) read this one snapshot and the
+     * same copy, so the two screens never disagree.
+     *
+     * @since 5.3.10
+     */
+    class Status
+    {
+        /**
+         * The connection as the settings screens see it.
+         *
+         * @since 5.3.10
+         *
+         * @return array
+         */
+        public static function summary(): array
+        {
+        }
+        /**
+         * Whether something on this site runs the MCP Adapter, so Dokan's server can be registered
+         * on it. Says nothing about the switches.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function server_can_run(): bool
+        {
+        }
+        /**
+         * Whether the MCP Adapter and the Abilities API are both loaded.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function adapter_available(): bool
+        {
+        }
+        /**
+         * Whether this WooCommerce bundles the MCP Adapter: 10.9 to 11.2 do, behind their
+         * "MCP Integration" feature; 11.3 dropped it in favour of the standalone plugin.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function woocommerce_bundles_adapter(): bool
+        {
+        }
+        /**
+         * Whether the standalone MCP Adapter plugin is active. It boots the adapter by itself,
+         * whatever WooCommerce's feature flag says.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function standalone_adapter_active(): bool
+        {
+        }
+        /**
+         * Whether WooCommerce lets its bundled adapter run. Always true from 11.3, and with the
+         * standalone plugin active, since the plugin boots the adapter itself.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function woocommerce_feature_on(): bool
+        {
+        }
+        /**
+         * The copy both settings screens share for the switches, unescaped.
+         *
+         * @since 5.3.10
+         *
+         * @return array{intro:string,enabled:string,vendor_access:string}
+         */
+        public static function copy(): array
+        {
+        }
+        /**
+         * Why assistants cannot connect yet, if anything: a title and a sentence per problem, unescaped.
+         *
+         * @since 5.3.10
+         *
+         * @param array $summary The snapshot from {@see summary()}.
+         *
+         * @return array<string, array{title:string,text:string}>
+         */
+        public static function warnings(array $summary): array
+        {
+        }
+        /**
+         * What to do with the connector URL, unescaped: how to use it, who may, then the state in brackets.
+         *
+         * @since 5.3.10
+         *
+         * @param array $summary The snapshot from {@see summary()}.
+         *
+         * @return string
+         */
+        public static function connector_description(array $summary): string
+        {
+        }
+        /**
+         * How an assistant signs in, unescaped: one sentence for both settings screens.
+         *
+         * @since 5.3.10
+         *
+         * @param array $summary The snapshot from {@see summary()}.
+         *
+         * @return string
+         */
+        public static function sign_in_text(array $summary): string
+        {
+        }
+        /**
+         * Where a Store Admin creates an application password for themselves. Vendors have no access
+         * to wp-admin and create theirs in the Vendor Dashboard ({@see VendorSettings}).
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        public static function application_passwords_url(): string
+        {
+        }
+    }
+    /**
+     * The MCP Adapter's HTTP transport with the marketplace's rule at the door.
+     *
+     * The adapter's own permission callback reduces the answer to yes or no; answering here keeps
+     * the reason, so an assistant that is turned away can tell the user why. Loaded only when the
+     * adapter asks for it, so the parent class always exists.
+     *
+     * @since 5.3.10
+     */
+    class Transport extends \WP\MCP\Transport\HttpTransport
+    {
+        /**
+         * Decide whether the request may use Dokan's MCP endpoint.
+         *
+         * @since 5.3.10
+         *
+         * @param WP_REST_Request $request The request.
+         *
+         * @return true|\WP_Error
+         */
+        public function check_permission(\WP_REST_Request $request)
+        {
+        }
+    }
+    /**
+     * Gives a Vendor a place to create the application password their AI assistant signs in with.
+     *
+     * WordPress offers that on the profile screen in wp-admin, where Vendors are not admitted. The
+     * tab's field talks to WordPress's own application-password REST route, so WordPress decides
+     * who may create, list and revoke one; Dokan stores nothing and never sees a password.
+     *
+     * @since 5.3.10
+     */
+    class VendorSettings implements \WeDevs\Dokan\Contracts\Hookable
+    {
+        /**
+         * Tab id on the Store settings page.
+         */
+        const TAB = 'tab_ai_assistant';
+        /**
+         * Section (card) id beneath the tab.
+         */
+        const SECTION = 'ai_assistant';
+        /**
+         * Field id of the server URL the assistant connects to.
+         */
+        const FIELD_ENDPOINT = 'ai_assistant_server_url';
+        /**
+         * Field id of the application passwords control.
+         */
+        const FIELD = 'ai_assistant_app_passwords';
+        /**
+         * Field variant the React page renders the control with.
+         */
+        const VARIANT = 'vendor_app_passwords';
+        /**
+         * Register hooks.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function register_hooks(): void
+        {
+        }
+        /**
+         * Add the tab for an account that may connect an assistant.
+         *
+         * @since 5.3.10
+         *
+         * @param array $elements Flat schema elements.
+         *
+         * @return array
+         */
+        public function add_tab($elements)
+        {
+        }
+        /**
+         * Whether the tab is offered to a user: both switches are on, something serves the endpoint
+         * and this account may connect. The tab follows "Allow vendors to connect" for whoever opens
+         * the dashboard; a Store Admin creates their own application password on their profile.
+         *
+         * @since 5.3.10
+         *
+         * @param int $user_id User ID.
+         *
+         * @return bool
+         */
+        public static function is_offered(int $user_id): bool
+        {
+        }
+        /**
+         * Why WordPress offers no application passwords here, in the Vendor's words.
+         *
+         * Dokan only reports the decision: it is WordPress's, or a security plugin's, to make.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        protected static function unavailable_text(): string
+        {
+        }
+    }
+}
+namespace WeDevs\Dokan\Abilities {
     /**
      * Vendor-scopes WooCommerce order abilities for multivendor sites.
      *
@@ -775,14 +1495,40 @@ namespace WeDevs\Dokan\Abilities {
          * @var string[]
          */
         private const ORDER_OUTPUT_ABILITIES = [
-            // Layer 2.
+            // Layer 2: a collection (`orders`) or a single entity (`order`).
             'woocommerce/orders-query',
+            'woocommerce/order-update-status',
+            'woocommerce/order-add-note',
             // Layer 1.
             'woocommerce/orders-list',
             'woocommerce/orders-get',
             'woocommerce/orders-create',
             'woocommerce/orders-update',
         ];
+        /**
+         * WooCommerce order abilities a Vendor or Vendor Staff may run: reading their orders, and the
+         * two changes the vendor dashboard offers, a status change and a note. Every other order
+         * ability stays with the Store Admin, including one a later WooCommerce adds.
+         *
+         * @var string[]
+         */
+        private const VENDOR_ORDER_ABILITIES = [
+            'woocommerce/orders-query',
+            'woocommerce/order-notes-query',
+            'woocommerce/order-refunds-query',
+            'woocommerce/order-update-status',
+            'woocommerce/order-add-note',
+            // WooCommerce 10.9 to 11.2 (REST bridge).
+            'woocommerce/orders-list',
+            'woocommerce/orders-get',
+        ];
+        /**
+         * Order abilities registered without an execute callback, by name: their output is
+         * annotated on WordPress 7.1's result filter instead of a wrapped callback.
+         *
+         * @var string[]
+         */
+        private array $unwrapped_abilities = [];
         /**
          * Register hooks.
          *
@@ -791,6 +1537,60 @@ namespace WeDevs\Dokan\Abilities {
          * @return void
          */
         public function register_hooks(): void
+        {
+        }
+        /**
+         * Turn a bare refusal of an order ability into one that says what a vendor can do about it.
+         *
+         * Applied inside the wrapped permission callback and again on `wp_ability_permission_result`;
+         * an explained refusal passes through the second time.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|\WP_Error $result       The permission decided so far.
+         * @param string         $ability_name The ability being checked.
+         *
+         * @return bool|\WP_Error
+         */
+        public function explain_vendor_denial($result, $ability_name)
+        {
+        }
+        /**
+         * Refuse `woocommerce/order-update-status` to vendors when the "Order Status Change" selling
+         * option is off, mirroring Dokan's own REST order update.
+         *
+         * Only a Vendor or Vendor Staff in an Ability Context is refused; a Store Admin, and any
+         * caller outside an Ability Context, keeps WooCommerce's answer. The option is read the way
+         * `REST\OrderController` reads it.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|\WP_Error $result       The permission decided so far.
+         * @param string         $ability_name The ability being checked.
+         *
+         * @return bool|\WP_Error
+         */
+        public function honour_order_status_change_setting($result, $ability_name)
+        {
+        }
+        /**
+         * Refuse every order ability outside the vendor's list to a Vendor or Vendor Staff, with the
+         * reason. A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule
+         * does not wait for an Ability Context: the Abilities REST API checks permission before one
+         * starts.
+         *
+         * The ownership gate alone would admit some of them: it grants a vendor `edit` on their own
+         * orders for the notes and status tools, which WooCommerce 11.4's order-update and
+         * order-send-email check too.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|\WP_Error $result       The permission decided so far.
+         * @param string         $ability_name The ability being checked.
+         *
+         * @return bool|\WP_Error
+         */
+        public function limit_vendor_order_abilities($result, $ability_name)
         {
         }
         /**
@@ -873,6 +1673,20 @@ namespace WeDevs\Dokan\Abilities {
         {
         }
         /**
+         * Annotate the result of an order ability that could not be wrapped. Hooked to
+         * `wp_ability_execute_result` (WordPress 7.1).
+         *
+         * @since 5.3.10
+         *
+         * @param mixed  $result       Ability result.
+         * @param string $ability_name Ability name.
+         *
+         * @return mixed
+         */
+        public function enrich_unwrapped_result($result, $ability_name)
+        {
+        }
+        /**
          * Add the Dokan order-relationship properties to an order-list output schema.
          *
          * @since 5.0.15
@@ -907,6 +1721,22 @@ namespace WeDevs\Dokan\Abilities {
         {
         }
         /**
+         * Run a callback on every order in an ability result, wherever the result keeps them.
+         *
+         * A list is `orders` on the Layer 2 abilities and `data` on the Layer 1 REST proxy; a single
+         * order is wrapped in `order` on Layer 2 and is the result itself on Layer 1.
+         *
+         * @since 5.3.10
+         *
+         * @param array    $result Ability result.
+         * @param callable $shape  Receives one order payload and returns it.
+         *
+         * @return array
+         */
+        private function map_orders(array $result, callable $shape): array
+        {
+        }
+        /**
          * Attach the Dokan relationship and owning vendor to a single order payload.
          *
          * @since 5.0.15
@@ -916,6 +1746,30 @@ namespace WeDevs\Dokan\Abilities {
          * @return mixed
          */
         public function add_relationship_to_order($order_data)
+        {
+        }
+        /**
+         * Whether the caller may see an order's earning split.
+         *
+         * @since 5.3.10
+         *
+         * @param int $vendor_id The owning vendor.
+         *
+         * @return bool
+         */
+        protected function can_view_earning(int $vendor_id): bool
+        {
+        }
+        /**
+         * The earning split of a single-vendor order or Suborder.
+         *
+         * @since 5.3.10
+         *
+         * @param \WC_Order $order The order.
+         *
+         * @return array{vendor_earning:?float,admin_commission:?float}
+         */
+        protected function earning_for(\WC_Order $order): array
         {
         }
         /**
@@ -981,11 +1835,38 @@ namespace WeDevs\Dokan\Abilities {
          */
         private bool $force_published_only = false;
         /**
+         * Product abilities registered without an execute callback, by name: WooCommerce 11.3's
+         * product-create and product-update attach theirs after registration, so their vendor
+         * handling rides on WordPress 7.1's input and result filters instead of a wrapped callback.
+         *
+         * @var array<string, array{create:bool,output:bool}>
+         */
+        private array $unwrapped_abilities = [];
+        /**
+         * The product the save in progress holds for review, by object id; 0 when none.
+         *
+         * @var int
+         */
+        private int $held_product = 0;
+        /**
          * WooCommerce product-create ability names this class extends in place.
          *
          * @var string[]
          */
         private const PRODUCT_CREATE_ABILITIES = ['woocommerce/products-create', 'woocommerce/product-create'];
+        /**
+         * WooCommerce product-delete ability names whose `force` flag is withheld below Store Admin.
+         *
+         * @var string[]
+         */
+        private const PRODUCT_DELETE_ABILITIES = ['woocommerce/product-delete', 'woocommerce/products-delete'];
+        /**
+         * Name prefix of WooCommerce's product review abilities (11.4), which stay with the Store
+         * Admin: WooCommerce checks a review marketplace-wide, not by the store whose product it is on.
+         *
+         * @var string
+         */
+        private const REVIEW_ABILITY_PREFIX = 'woocommerce/product-review';
         /**
          * WooCommerce product-list ability names that gain an optional `vendor_id` filter.
          *
@@ -1031,7 +1912,7 @@ namespace WeDevs\Dokan\Abilities {
          *
          * Governs `wc_rest_check_post_permissions()` for products. Published products are public (any
          * caller may read one by ID); unpublished products are readable only by their owner or a store
-         * admin.
+         * admin. A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
          *
          * Writes go through {@see OwnershipGate}. Native capabilities happen to deny cross-vendor
          * product writes today, but the equivalent order check does not — so ownership is asserted
@@ -1051,11 +1932,12 @@ namespace WeDevs\Dokan\Abilities {
         {
         }
         /**
-         * Permission for a single product: published is readable by any signed-in caller; otherwise
-         * owner or admin only.
+         * Permission for one product or the product list: a published product is readable by any
+         * signed-in caller; otherwise owner or admin only.
          *
          * @since 5.0.15
          * @since 5.3.4 An anonymous caller keeps WooCommerce's own answer.
+         * @since 5.3.10 A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
          *
          * @param bool   $permission Incoming permission.
          * @param string $context    Request context.
@@ -1124,6 +2006,38 @@ namespace WeDevs\Dokan\Abilities {
         {
         }
         /**
+         * Keep a Vendor's product from going live unreviewed.
+         *
+         * Inside an Ability Context, a product a Vendor or Vendor Staff creates, or moves to a live
+         * status, takes the marketplace's new-product status unless the Vendor publishes directly.
+         * A product that is already live stays live when it is edited, as on a REST edit that names
+         * no status. A Store Admin is left alone.
+         *
+         * @since 5.3.10
+         *
+         * @param \WC_Data $product Product about to be saved.
+         *
+         * @return void
+         */
+        public function hold_for_review($product): void
+        {
+        }
+        /**
+         * Tell the Store Admin a product is waiting for review, once it is stored.
+         *
+         * The dashboard and the REST API announce it through `dokan_new_product_added`, which carries
+         * their form data; an ability has none, so the email is triggered by itself.
+         *
+         * @since 5.3.10
+         *
+         * @param \WC_Data $product Product that was just saved.
+         *
+         * @return void
+         */
+        public function announce_held_product($product): void
+        {
+        }
+        /**
          * Extend WooCommerce's own product abilities with a vendor selector, filter and output.
          *
          * Adds an optional `vendor_id` to the input schema and wraps the execute callback so the
@@ -1139,6 +2053,142 @@ namespace WeDevs\Dokan\Abilities {
          * @return array
          */
         public function extend_product_abilities($args, $name)
+        {
+        }
+        /**
+         * Resolve the vendor for a product-create ability that could not be wrapped, and keep
+         * `vendor_id` away from WooCommerce, which rejects fields it does not know.
+         *
+         * Hooked to `wp_ability_normalize_input` (WordPress 7.1), which runs before validation and
+         * the permission check; a `WP_Error` returned here halts the ability.
+         *
+         * @since 5.3.10
+         *
+         * @param mixed  $input        Ability input.
+         * @param string $ability_name Ability name.
+         *
+         * @return mixed
+         */
+        public function normalize_unwrapped_input($input, $ability_name)
+        {
+        }
+        /**
+         * Enrich the result of a product ability that could not be wrapped.
+         *
+         * Hooked to `wp_ability_execute_result` (WordPress 7.1), which fires for an error result too,
+         * so the forced author is released either way.
+         *
+         * @since 5.3.10
+         *
+         * @param mixed  $result       Ability result.
+         * @param string $ability_name Ability name.
+         *
+         * @return mixed
+         */
+        public function enrich_unwrapped_result($result, $ability_name)
+        {
+        }
+        /**
+         * Release the forced author once an ability has run. Hooked to `wp_after_execute_ability`.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function release_forced_author(): void
+        {
+        }
+        /**
+         * Turn a bare refusal of a product ability into one that says what a vendor can do about it.
+         *
+         * Applied inside the wrapped permission callback and again on `wp_ability_permission_result`;
+         * an explained refusal passes through the second time.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|\WP_Error $result       The permission decided so far.
+         * @param string         $ability_name The ability being checked.
+         *
+         * @return bool|\WP_Error
+         */
+        public function explain_vendor_denial($result, $ability_name)
+        {
+        }
+        /**
+         * Keep product deletion below Store Admin to the trash.
+         *
+         * A permanent delete takes a listing's order history and reviews with it. The dashboard lets
+         * a vendor do that with a click they can see; an assistant acting on a sentence should not, so
+         * the MCP exposure review asked for trash only. Store admins keep `force`.
+         *
+         * WooCommerce 11.4 registers the ability without a callback to wrap: there `force` is reset on
+         * WordPress 7.1's input filter ({@see send_vendor_delete_to_trash()}), and before WordPress 7.1,
+         * which has no such filter, a permanent delete is refused.
+         *
+         * @since 5.3.10
+         *
+         * @param array $args Ability registration arguments.
+         *
+         * @return array
+         */
+        protected function restrict_delete_to_trash(array $args): array
+        {
+        }
+        /**
+         * Refuse a product list that could not be wrapped to a Vendor or Vendor Staff.
+         *
+         * The vendor filter and the published-only guard are set by the wrapped execute callback
+         * ({@see prepare_product_query_scope()}). With no callback to wrap, neither can be applied,
+         * so the list stays with the Store Admin. A caller who is no vendor keeps WooCommerce's answer.
+         *
+         * @since 5.3.10
+         *
+         * @param array $args Ability registration arguments.
+         *
+         * @return array
+         */
+        protected function keep_unscoped_list_to_store_admin(array $args): array
+        {
+        }
+        /**
+         * Whether WordPress runs `wp_ability_normalize_input` (7.1 and later), where a delete's
+         * `force` is reset.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        protected function resets_delete_input(): bool
+        {
+        }
+        /**
+         * Send a product delete below Store Admin to the trash where the ability's callback could not
+         * be wrapped (WooCommerce 11.4). Hooked to `wp_ability_normalize_input` (WordPress 7.1), which
+         * runs before validation and the permission check.
+         *
+         * @since 5.3.10
+         *
+         * @param mixed  $input        Ability input.
+         * @param string $ability_name Ability name.
+         *
+         * @return mixed
+         */
+        public function send_vendor_delete_to_trash($input, $ability_name)
+        {
+        }
+        /**
+         * Refuse WooCommerce's product review abilities to a Vendor or Vendor Staff, with the reason.
+         * A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule does not
+         * wait for an Ability Context: the Abilities REST API checks permission before one starts.
+         *
+         * @since 5.3.10
+         *
+         * @param bool|\WP_Error $result       The permission decided so far.
+         * @param string         $ability_name The ability being checked.
+         *
+         * @return bool|\WP_Error
+         */
+        public function keep_product_reviews_to_store_admin($result, $ability_name)
         {
         }
         /**
@@ -1267,6 +2317,73 @@ namespace WeDevs\Dokan\Abilities {
 }
 namespace WeDevs\Dokan\Abilities\Support {
     /**
+     * Wraps the callbacks in an ability's registration arguments, on `wp_register_ability_args`.
+     *
+     * Every caller of the ability (an MCP server, the Abilities REST API, WP-CLI, another plugin)
+     * then runs through the wrapper, on every WordPress with the Abilities API; the `wp_ability_*`
+     * result filters of WordPress 7.1 are layered on top where they exist.
+     *
+     * @since 5.3.10
+     */
+    class AbilityArgs
+    {
+        /**
+         * Callback order on `wp_register_ability_args`: Dokan's scope classes shape an ability first
+         * and the assistant-access policy wraps last, so it has the final say. Add-ons such as Dokan
+         * Pro sit between, at 20.
+         */
+        const SCOPE_PRIORITY = 10;
+        const POLICY_PRIORITY = 30;
+        /**
+         * Callback order on `wp_ability_permission_result` (WordPress 7.1): the access policy, then
+         * Dokan's own rules, then the explanation of a refusal.
+         */
+        const POLICY_RESULT_PRIORITY = 5;
+        const RULE_RESULT_PRIORITY = 10;
+        const EXPLAIN_RESULT_PRIORITY = 20;
+        /**
+         * Whether the registration arguments carry an execute callback that can be wrapped.
+         *
+         * WooCommerce 11.3's product-create and product-update attach theirs after this filter has
+         * run (`ActionableAbility::prepare_properties()`), so they cannot be wrapped here.
+         *
+         * @since 5.3.10
+         *
+         * @param array $args Ability registration arguments.
+         *
+         * @return bool
+         */
+        public static function has_execute_callback(array $args): bool
+        {
+        }
+        /**
+         * Run `$around( $original, $input )` in place of the execute callback.
+         *
+         * @since 5.3.10
+         *
+         * @param array    $args   Ability registration arguments.
+         * @param callable $around Receives the original callback and the input; returns the result.
+         *
+         * @return array
+         */
+        public static function wrap_execute(array $args, callable $around): array
+        {
+        }
+        /**
+         * Run `$decide( $result, $input )` on what the permission callback decided.
+         *
+         * @since 5.3.10
+         *
+         * @param array    $args   Ability registration arguments.
+         * @param callable $decide Receives the callback's result and the input; returns the final one.
+         *
+         * @return array
+         */
+        public static function wrap_permission(array $args, callable $decide): array
+        {
+        }
+    }
+    /**
      * Decides whether the current caller may write a vendor-owned record.
      *
      * Two facts drive this class, both measured rather than assumed:
@@ -1293,12 +2410,12 @@ namespace WeDevs\Dokan\Abilities\Support {
          * Dokan capability required per object type and write context.
          *
          * An absent entry is a write the vendor model never grants below Store Admin — there is
-         * deliberately no `shop_order`/`create`, because orders are created by checkout, never by
-         * a Vendor.
+         * deliberately no `shop_order`/`create` or `delete`, because orders are created by checkout
+         * and never deleted by a Vendor.
          *
          * @var array<string, array<string, string>>
          */
-        private const CAPABILITIES = ['product' => ['create' => 'dokan_add_product', 'edit' => 'dokan_edit_product', 'delete' => 'dokan_delete_product', 'batch' => 'dokan_edit_product'], 'shop_order' => ['edit' => 'dokan_manage_order', 'delete' => 'dokan_manage_order', 'batch' => 'dokan_manage_order']];
+        private const CAPABILITIES = ['product' => ['create' => 'dokan_add_product', 'edit' => 'dokan_edit_product', 'delete' => 'dokan_delete_product', 'batch' => 'dokan_edit_product'], 'shop_order' => ['edit' => 'dokan_manage_order', 'batch' => 'dokan_manage_order']];
         /**
          * Dokan capability required to read vendor-scoped data, mirroring the dashboard's own
          * gates: the orders list sits behind `dokan_view_order_menu`, a single order behind
@@ -1307,7 +2424,7 @@ namespace WeDevs\Dokan\Abilities\Support {
          *
          * @var array<string, array<string, string>>
          */
-        private const READ_CAPABILITIES = ['product' => ['item' => 'dokan_view_product_menu', 'list' => 'dokan_view_product_menu'], 'shop_order' => ['item' => 'dokan_view_order', 'list' => 'dokan_view_order_menu']];
+        private const READ_CAPABILITIES = ['product' => ['item' => 'dokan_view_product_menu', 'list' => 'dokan_view_product_menu'], 'shop_order' => ['item' => 'dokan_view_order', 'list' => 'dokan_view_order_menu', 'earning' => 'dokan_view_sales_overview']];
         /**
          * Request contexts that mutate a record.
          *
@@ -1371,11 +2488,26 @@ namespace WeDevs\Dokan\Abilities\Support {
          * @since 5.0.15
          *
          * @param string $object_type Post type: `product` or `shop_order`.
-         * @param string $view        `item` for a single record, `list` for a collection.
+         * @param string $view        `item` for a single record, `list` for a collection, `earning` for an order's earning split.
          *
          * @return bool
          */
         public static function has_read_capability(string $object_type, string $view): bool
+        {
+        }
+        /**
+         * Whether a refusal still needs explaining: a bare `false` on one of the named abilities,
+         * given to a Vendor or Vendor Staff in an Ability Context.
+         *
+         * @since 5.3.10
+         *
+         * @param mixed  $result         The permission decided so far.
+         * @param string $ability_name   The ability being checked.
+         * @param string $ability_prefix The abilities the caller explains, e.g. `woocommerce/order`.
+         *
+         * @return bool
+         */
+        public static function is_bare_vendor_refusal($result, string $ability_name, string $ability_prefix): bool
         {
         }
         /**
@@ -1412,6 +2544,21 @@ namespace WeDevs\Dokan\Abilities\Support {
      */
     class RequestContext
     {
+        /**
+         * Capability filters the MCP Adapter applies while handling a request, in order: the HTTP
+         * transport's permission check, then the default server's discover, get-info and execute
+         * meta-tools. Any of them firing means an MCP client is on the line.
+         *
+         * @since 5.3.10
+         */
+        const ADAPTER_CAPABILITY_FILTERS = ['mcp_adapter_default_transport_permission_user_capability', 'mcp_adapter_discover_abilities_capability', 'mcp_adapter_get_ability_info_capability', 'mcp_adapter_execute_ability_capability'];
+        /**
+         * REST routes that serve MCP: the servers of the WordPress MCP Adapter (`/mcp/<server>`),
+         * Dokan's own server, and WooCommerce's endpoint of 11.2 and earlier.
+         *
+         * @since 5.3.10
+         */
+        const MCP_ROUTES = ['/mcp', '/dokan/mcp', '/woocommerce/mcp'];
         /**
          * Nesting depth of in-progress ability executions.
          *
@@ -1464,6 +2611,21 @@ namespace WeDevs\Dokan\Abilities\Support {
         {
         }
         /**
+         * Whether an MCP client is on the line: the adapter flagged the request, or the request
+         * targets an MCP endpoint.
+         *
+         * Narrower than {@see is_ability_context()}: the Abilities REST API and in-process callers
+         * are an Ability Context but not an MCP request, and only MCP carries the marketplace's
+         * assistant-access policy.
+         *
+         * @since 5.3.10
+         *
+         * @return bool
+         */
+        public static function is_mcp_request(): bool
+        {
+        }
+        /**
          * Whether a registered ability is currently executing.
          *
          * @since 5.0.15
@@ -1494,8 +2656,8 @@ namespace WeDevs\Dokan\Abilities\Support {
          * pre-flight, *before* it checks the target ability's own permission callback. Marking the
          * request here lets the per-object permission grant (e.g. allowing a vendor to read their own
          * orders) recognize the MCP context even though no `wp_before_execute_ability` window is open
-         * yet. Works for any MCP server built on the shared adapter (WooCommerce, a future Dokan
-         * server, or a third-party such as MCP Site Manager).
+         * yet. Works for any server built on the shared adapter: its default server, Dokan's own, or a
+         * third party's such as MCP Site Manager.
          *
          * @since 5.0.15
          *
@@ -1539,14 +2701,47 @@ namespace WeDevs\Dokan\Abilities\Support {
         /**
          * Whether the request is being served by a known MCP endpoint.
          *
-         * Matches the REST route WordPress dispatches (`rest_route`), not the raw request URI.
+         * Matches the REST route WordPress dispatches (`rest_route`), not the raw request URI: any
+         * server of the WordPress MCP Adapter (`/mcp/<server>`), Dokan's own (`/dokan/mcp`), or
+         * WooCommerce's endpoint of 11.2 and earlier. WooCommerce's own
+         * `MCPAdapterProvider::is_mcp_request()` is not consulted: 11.3 removed the endpoint and the
+         * method now only reports incorrect usage.
          *
          * @since 5.0.15
          * @since 5.3.4 Reads the dispatched REST route instead of the request URI.
+         * @since 5.3.10 Also matches the servers of the WordPress MCP Adapter.
          *
          * @return bool
          */
         protected static function matches_mcp_endpoint(): bool
+        {
+        }
+        /**
+         * Whether WordPress is serving this REST route, or a route beneath it.
+         *
+         * Compared case-insensitively, as WordPress matches routes: `/dokan/mcp` covers `/Dokan/MCP/`
+         * but not `/dokan/mcpx`.
+         *
+         * @since 5.3.10
+         *
+         * @param string $route A REST route with its leading slash, e.g. `/dokan/mcp`.
+         *
+         * @return bool
+         */
+        public static function serves_route(string $route): bool
+        {
+        }
+        /**
+         * The REST route WordPress is serving, or an empty string outside a REST request.
+         *
+         * Read from the parsed query (`rest_route`), which a query string cannot fake the way it can
+         * fake a match on the request URI.
+         *
+         * @since 5.3.10
+         *
+         * @return string
+         */
+        public static function served_rest_route(): string
         {
         }
         /**
@@ -8026,6 +9221,44 @@ namespace WeDevs\Dokan\Admin\Settings\Repository {
 }
 namespace WeDevs\Dokan\Admin\Settings\Schema {
     /**
+     * Removes duplicate fields from the admin settings schema.
+     *
+     * Dokan Lite registers Product Status and Category Selection. A Dokan Pro version
+     * that registers them too would show each field twice on the settings screen.
+     * This class can be deleted once every supported Dokan Pro version leaves both fields to Dokan Lite.
+     *
+     * @since 5.3.10
+     */
+    class DuplicateFieldRemover implements \WeDevs\Dokan\Contracts\Hookable
+    {
+        /**
+         * Ids of the fields that must appear only once.
+         */
+        private const FIELD_IDS = ['product_status', 'vendor_product_category_selection_mode'];
+        /**
+         * Register hooks.
+         *
+         * @since 5.3.10
+         *
+         * @return void
+         */
+        public function register_hooks(): void
+        {
+        }
+        /**
+         * Keep the first definition of each field and remove any duplicate.
+         *
+         * @since 5.3.10
+         *
+         * @param array $elements Flat array of settings elements.
+         *
+         * @return array
+         */
+        public function remove_duplicate_fields(array $elements): array
+        {
+        }
+    }
+    /**
      * Validates the flat array admin settings schema for correctness.
      *
      * This validator ensures that every element in the schema has the correct structure,
@@ -8679,6 +9912,35 @@ namespace WeDevs\Dokan\Admin\Settings\Schema {
          * @return array
          */
         private static function ai_assist_page(): array
+        {
+        }
+        /**
+         * MCP Server subpage: the switches that run the Dokan MCP server, then the
+         * connection described with ordinary display fields.
+         *
+         * @since 5.3.10
+         *
+         * @return array
+         */
+        protected static function mcp_subpage(): array
+        {
+        }
+        /**
+         * The connection, described with display-only fields whose values are filled in when the
+         * screen is built: the connector URL, which also carries the server status, and a link to
+         * create an application password.
+         *
+         * Nothing here is a setting; the values are dropped on save by
+         * {@see \WeDevs\Dokan\Abilities\Mcp\DisplayFields::strip_display_values()}. There is nothing
+         * to create or revoke from this screen: WordPress and WooCommerce own the credentials.
+         *
+         * @since 5.3.10
+         *
+         * @param array $when_enabled Dependencies that show an element only while MCP is on.
+         *
+         * @return array
+         */
+        protected static function mcp_connection_fields(array $when_enabled): array
         {
         }
         /**
@@ -17015,6 +18277,46 @@ namespace WeDevs\Dokan\Commission {
         {
         }
         /**
+         * Lower a figure of the order by the refunds entered as an amount only.
+         *
+         * @since 5.3.10
+         *
+         * @param float $amount The figure before such refunds.
+         *
+         * @return float The figure, rounded to the price decimals when such a refund lowered it.
+         */
+        protected function scale_by_amount_only_refunds(float $amount): float
+        {
+        }
+        /**
+         * Get the share of the order that refunds entered as an amount only leave.
+         *
+         * Such a refund has no amount on its lines, so it is spread over what the itemised refunds left of the order.
+         *
+         * @since 5.3.10
+         *
+         * @param WC_Order_Refund|null $excluded_refund A refund to leave out, for the share before that refund.
+         *
+         * @return float 1 when the order has no such refund.
+         */
+        public function get_share_left_by_amount_only_refunds(?\WC_Order_Refund $excluded_refund = null): float
+        {
+        }
+        /**
+         * Whether a refund was entered as an amount only, with nothing on its lines.
+         *
+         * WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
+         *
+         * @since 5.3.10
+         *
+         * @param WC_Order_Refund $refund The refund to check.
+         *
+         * @return bool
+         */
+        protected function is_amount_only_refund(\WC_Order_Refund $refund): bool
+        {
+        }
+        /**
          * Get the total earning for the vendor.
          *
          * @since 4.0.0
@@ -17419,10 +18721,25 @@ namespace WeDevs\Dokan\Commission {
          * (0 unless the gateway supplies it via `dokan_refund_gateway_fee`).
          *
          * @since 5.0.10
+         * @since 5.3.10 Counts refunds entered as an amount only.
          *
          * @return float
          */
         public function get_vendor_total_refund(): float
+        {
+        }
+        /**
+         * Get the vendor's share of this refund, counting refunds entered as an amount only.
+         *
+         * When the order has such a refund, the share is what this refund takes off the vendor's earning on the order.
+         *
+         * @since 5.3.10
+         *
+         * @param float $itemised_share The vendor's share of this refund's lines.
+         *
+         * @return float
+         */
+        protected function spread_amount_only_refunds(float $itemised_share): float
         {
         }
         /**
@@ -18762,6 +20079,19 @@ namespace WeDevs\Dokan {
          * @return string The filtered title.
          */
         public function wp_title($title, $sep)
+        {
+        }
+        /**
+         * Add the store name and the open store tab to the document title,
+         * e.g. "Store name - Reviews - Site name".
+         *
+         * @since 5.3.10
+         *
+         * @param array $parts Document title parts.
+         *
+         * @return array
+         */
+        public function store_document_title_parts($parts)
         {
         }
         /**
@@ -20658,7 +21988,7 @@ namespace WeDevs\Dokan\DependencyManagement\Providers {
         /**
          * Services to register.
          */
-        protected $services = [\WeDevs\Dokan\Admin\Settings\Schema\SettingsRegistry::class, \WeDevs\Dokan\Admin\Settings\Schema\SchemaValidator::class, \WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository::class, \WeDevs\Dokan\Admin\Settings\Migration\LegacySettingsBridge::class, \WeDevs\Dokan\Admin\Settings\Repository\LegacySettingsRepository::class, \WeDevs\Dokan\Admin\Settings\Migration\BridgeBootstrap::class, \WeDevs\Dokan\Admin\Settings\Migration\LegacyMirror::class];
+        protected $services = [\WeDevs\Dokan\Admin\Settings\Schema\SettingsRegistry::class, \WeDevs\Dokan\Admin\Settings\Schema\SchemaValidator::class, \WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository::class, \WeDevs\Dokan\Admin\Settings\Migration\LegacySettingsBridge::class, \WeDevs\Dokan\Admin\Settings\Repository\LegacySettingsRepository::class, \WeDevs\Dokan\Admin\Settings\Migration\BridgeBootstrap::class, \WeDevs\Dokan\Admin\Settings\Migration\LegacyMirror::class, \WeDevs\Dokan\Admin\Settings\Schema\DuplicateFieldRemover::class];
         /**
          * Register the classes.
          */
@@ -20823,7 +22153,7 @@ namespace WeDevs\Dokan\DependencyManagement\Providers {
          * Tag for services added to the container.
          */
         protected $tags = ['common-service'];
-        protected $services = [\WeDevs\Dokan\Withdraw\Hooks::class, \WeDevs\Dokan\Product\Hooks::class, \WeDevs\Dokan\ProductCategory\Hooks::class, \WeDevs\Dokan\Upgrade\Hooks::class, \WeDevs\Dokan\Vendor\Hooks::class, \WeDevs\Dokan\Vendor\UserSwitch::class, \WeDevs\Dokan\CacheInvalidate::class, \WeDevs\Dokan\Shipping\Hooks::class, \WeDevs\Dokan\Privacy::class, \WeDevs\Dokan\VendorNavMenuChecker::class, \WeDevs\Dokan\Commission\RecalculateCommissions::class, \WeDevs\Dokan\Order\RefundHandler::class, \WeDevs\Dokan\Exceptions\Handler::class, \WeDevs\Dokan\Shortcodes\FullWidthVendorLayout::class, \WeDevs\Dokan\Vendor\ApiMeta::class, \WeDevs\Dokan\Abilities\ProductAbilityScope::class, \WeDevs\Dokan\Abilities\OrderAbilityScope::class, \WeDevs\Dokan\Abilities\DokanAbilityRegistrar::class];
+        protected $services = [\WeDevs\Dokan\Withdraw\Hooks::class, \WeDevs\Dokan\Product\Hooks::class, \WeDevs\Dokan\ProductCategory\Hooks::class, \WeDevs\Dokan\Upgrade\Hooks::class, \WeDevs\Dokan\Vendor\Hooks::class, \WeDevs\Dokan\Vendor\UserSwitch::class, \WeDevs\Dokan\CacheInvalidate::class, \WeDevs\Dokan\Shipping\Hooks::class, \WeDevs\Dokan\Privacy::class, \WeDevs\Dokan\VendorNavMenuChecker::class, \WeDevs\Dokan\Commission\RecalculateCommissions::class, \WeDevs\Dokan\Order\RefundHandler::class, \WeDevs\Dokan\Exceptions\Handler::class, \WeDevs\Dokan\Shortcodes\FullWidthVendorLayout::class, \WeDevs\Dokan\Vendor\ApiMeta::class, \WeDevs\Dokan\Abilities\ProductAbilityScope::class, \WeDevs\Dokan\Abilities\OrderAbilityScope::class, \WeDevs\Dokan\Abilities\DokanAbilityRegistrar::class, \WeDevs\Dokan\Abilities\Mcp\Gate::class, \WeDevs\Dokan\Abilities\Mcp\Server::class, \WeDevs\Dokan\Abilities\Mcp\VendorSettings::class, \WeDevs\Dokan\Abilities\Mcp\DisplayFields::class];
         /**
          * Register the classes.
          */
@@ -22837,6 +24167,33 @@ namespace WeDevs\Dokan\Intelligence\Admin {
     class Settings implements \WeDevs\Dokan\Contracts\Hookable
     {
         public function register_hooks(): void
+        {
+        }
+        /**
+         * MCP Server fields for the legacy settings screen.
+         *
+         * Same option keys as the new settings UI (`dokan_ai.dokan_mcp_*`), so either screen flips
+         * the same switch. The connection is described with `html` fields filled in when the screen
+         * loads; their values are dropped on save by
+         * {@see \WeDevs\Dokan\Abilities\Mcp\DisplayFields::strip_legacy_display_values()}.
+         *
+         * @since 5.3.10
+         *
+         * @param array $settings_fields Settings fields keyed by section.
+         *
+         * @return array
+         */
+        public function render_mcp_settings(array $settings_fields): array
+        {
+        }
+        /**
+         * The connection as legacy `html` fields: the connector URL, carrying the server status, and a link to create an application password.
+         *
+         * @since 5.3.10
+         *
+         * @return array<string, array{label:string, desc:string}>
+         */
+        protected function mcp_connection_fields(): array
         {
         }
         /**
@@ -26202,6 +27559,12 @@ namespace WeDevs\Dokan\Order {
     class Hooks
     {
         /**
+         * Hooks WooCommerce uses to update coupon usage counts.
+         *
+         * @since 5.3.10
+         */
+        private const COUPON_USAGE_HOOKS = ['woocommerce_order_status_pending', 'woocommerce_order_status_completed', 'woocommerce_order_status_processing', 'woocommerce_order_status_on-hold', 'woocommerce_order_status_cancelled', 'woocommerce_order_status_failed', 'woocommerce_trash_order'];
+        /**
          * Load automatically when class initiate
          *
          * @since 3.0.0
@@ -26393,6 +27756,36 @@ namespace WeDevs\Dokan\Order {
         {
         }
         /**
+         * Prevent stock restoration for parent orders.
+         *
+         * A parent order never reduces stock, but WooCommerce still flags it as
+         * stock-reduced and its items carry the `_reduced_stock` synced from the
+         * sub-orders. Restoring on the parent would return the stock a second time
+         * when its cancelled sub-orders restore their own.
+         *
+         * @since 5.3.10
+         *
+         * @param bool     $can_restore Whether stock can be restored.
+         * @param WC_Order $order       The order object.
+         *
+         * @return bool False if this is a parent order, true otherwise.
+         */
+        public function prevent_stock_restoration_for_parent_order($can_restore, $order)
+        {
+        }
+        /**
+         * Update coupon usage counts, skipping sub-orders whose use the parent order counts.
+         *
+         * @since 5.3.10
+         *
+         * @param int $order_id Order ID.
+         *
+         * @return void
+         */
+        public function update_coupon_usage_counts($order_id)
+        {
+        }
+        /**
          * Sync parent order item stock metadata when sub-order item stock is reduced
          *
          * When a sub-order item has its stock reduced, also update the parent order item's
@@ -26415,6 +27808,12 @@ namespace WeDevs\Dokan\Order {
      */
     class Manager
     {
+        /**
+         * Sub-order meta: its coupon use is counted on the parent order only.
+         *
+         * @since 5.3.10
+         */
+        public const COUPON_USAGE_ON_PARENT_META = '_dokan_coupon_usage_on_parent';
         /**
          * Get all orders
          *
@@ -26964,6 +28363,41 @@ namespace WeDevs\Dokan\Order {
         }
     }
     /**
+     * Coupon data store that leaves usage counts unchanged while a coupon edit is copied to a sub-order.
+     *
+     * @since 5.3.10
+     */
+    class SubOrderCouponDataStore extends \WC_Coupon_Data_Store_CPT
+    {
+        /**
+         * Keep the usage count; the parent order already counted this use.
+         *
+         * @since 5.3.10
+         *
+         * @param WC_Coupon $coupon  Coupon object.
+         * @param string    $used_by User ID or billing email.
+         * @param mixed     $order   Order object.
+         *
+         * @return int
+         */
+        public function increase_usage_count(&$coupon, $used_by = '', $order = null)
+        {
+        }
+        /**
+         * Keep the usage count; the parent order already released this use.
+         *
+         * @since 5.3.10
+         *
+         * @param WC_Coupon $coupon  Coupon object.
+         * @param string    $used_by User ID or billing email.
+         *
+         * @return int
+         */
+        public function decrease_usage_count(&$coupon, $used_by = '')
+        {
+        }
+    }
+    /**
      * Class VendorBalanceUpdateHandler.
      *
      * Handles the update of vendor balance after an order is edited.
@@ -27354,6 +28788,31 @@ namespace WeDevs\Dokan\Product {
          * @return array
          */
         public function set_product_status($all_statuses, int $product_id)
+        {
+        }
+        /**
+         * Offer "Published" to a vendor whose products go live without review.
+         *
+         * @since 5.3.10 Moved from Dokan Pro.
+         *
+         * @param array $all_statuses Statuses the vendor can pick, as status => label.
+         * @param int   $product_id   Product ID.
+         *
+         * @return array
+         */
+        public function offer_publish_status($all_statuses, $product_id)
+        {
+        }
+        /**
+         * Apply the store-wide Product Status setting to the default status of a vendor's product.
+         *
+         * @since 5.3.10 Moved from Dokan Pro.
+         *
+         * @param string $status Default product status so far.
+         *
+         * @return string
+         */
+        public function apply_product_status_setting($status)
         {
         }
         /**
@@ -32577,6 +34036,20 @@ namespace WeDevs\Dokan\REST {
         {
         }
         /**
+         * Reject a product saved without a featured image while the form marks "Feature Image" as required.
+         *
+         * @since 5.3.10
+         *
+         * @param WP_REST_Request $request  Full details about the request.
+         * @param WC_Data         $product  Product assembled from the request, not yet saved.
+         * @param bool            $creating Whether a new product is being created.
+         *
+         * @return WP_Error|null Error when the required image is missing, null otherwise.
+         */
+        protected function validate_required_featured_image($request, $product, bool $creating)
+        {
+        }
+        /**
          * Reject a downloadable product saved without a file while the form marks "Downloadable Files" as required.
          *
          * The required flag lives in the form schema, where Dokan Pro's Product Form Manager writes it, so it is
@@ -33323,6 +34796,20 @@ namespace WeDevs\Dokan\REST {
          * @return WP_Error|WP_REST_Response
          */
         public function get_store_category($request)
+        {
+        }
+        /**
+         * Arguments accepted when an admin creates a store.
+         *
+         * The types follow what the admin forms, the REST API tests and the store response send, so the schema documents
+         * the endpoint without rejecting a payload create_store() already accepts. Nothing is required here because
+         * create_store() never required these fields.
+         *
+         * @since 5.3.10
+         *
+         * @return array
+         */
+        protected function get_create_store_args(): array
         {
         }
         /**
@@ -38774,6 +40261,19 @@ namespace WeDevs\Dokan\Vendor {
          * @throws Exception
          */
         public function apply_coupon_to_child_orders(\WC_Order $order, \WC_Coupon $coupon): void
+        {
+        }
+        /**
+         * Run a coupon edit on a sub-order without changing usage counts the parent order owns.
+         *
+         * @since 5.3.10
+         *
+         * @param WC_Order $sub_order Sub-order.
+         * @param callable $callback  Coupon edit.
+         *
+         * @return void
+         */
+        private function without_sub_order_coupon_usage(\WC_Order $sub_order, callable $callback): void
         {
         }
         /**
