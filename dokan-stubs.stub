@@ -30,7 +30,7 @@ namespace {
          *
          * @var string
          */
-        public $version = '5.3.10';
+        public $version = '5.3.11';
         /**
          * Instance of self
          *
@@ -27575,6 +27575,20 @@ namespace WeDevs\Dokan\Order {
         {
         }
         /**
+         * Take edit_shop_orders away from vendors on WooCommerce's order editor AJAX, so WooCommerce refuses the request itself.
+         *
+         * @since 5.3.11
+         *
+         * @param array $allcaps The user's capabilities.
+         * @param array $caps    Primitive capabilities the check requires.
+         * @param array $args    The requested capability, the user id and any object id.
+         *
+         * @return array
+         */
+        public function remove_order_editor_cap_from_vendors($allcaps, $caps, $args)
+        {
+        }
+        /**
          * Retrieve commission meta using old dokan_commission_meta.
          *
          * @return mixed
@@ -28619,6 +28633,18 @@ namespace WeDevs\Dokan\Product {
          * @return void
          */
         public function block_variation_ajax_on_foreign_products()
+        {
+        }
+        /**
+         * Keep another store's unpublished products out of WooCommerce's product search.
+         *
+         * @since 5.3.11
+         *
+         * @param array $products Found products, as product ID => formatted name.
+         *
+         * @return array
+         */
+        public function hide_other_stores_unpublished_products($products)
         {
         }
         /**
@@ -34012,6 +34038,19 @@ namespace WeDevs\Dokan\REST {
          * @return void
          */
         protected function enforce_publish_moderation($product, bool $status_requested): void
+        {
+        }
+        /**
+         * Refuse another store's image, unless the product already has it, and leave that image's own details alone.
+         *
+         * @since 5.3.11
+         *
+         * @param WP_REST_Request $request  Full details about the request.
+         * @param bool            $creating Whether a new product is being created.
+         *
+         * @return true|WP_Error
+         */
+        protected function screen_other_stores_images($request, bool $creating)
         {
         }
         /**
@@ -45714,10 +45753,12 @@ namespace {
     /**
      * Search product data for a term and users ids and return only ids.
      *
-     * @param string $term
-     * @param string $user_ids
-     * @param string $type               of product
-     * @param bool   $include_variations in search or not
+     * @since 5.3.11 Everyone below a Store Admin is limited to their own store.
+     *
+     * @param string          $term
+     * @param int|int[]|false $user_ids           Vendors to search in; honoured for a Store Admin only.
+     * @param string          $type               of product
+     * @param bool            $include_variations in search or not
      *
      * @return array of ids
      */
@@ -45734,6 +45775,18 @@ namespace {
      * @return bool
      */
     function dokan_products_array_filter_editable($product)
+    {
+    }
+    /**
+     * Whether an image belongs to the current user's store.
+     *
+     * @since 5.3.11
+     *
+     * @param int $attachment_id Attachment ID.
+     *
+     * @return bool
+     */
+    function dokan_current_store_owns_image(int $attachment_id): bool
     {
     }
     /**
@@ -46032,9 +46085,6 @@ namespace {
     function dokan_withdraw_get_method_charges()
     {
     }
-    /**
-     * Wrapper functions to keep BackWards compatibility with WC 2.6 and older versions
-     */
     /**
      * Get product method made backwards compatible
      *
